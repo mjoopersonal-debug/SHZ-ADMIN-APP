@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,22 +59,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('SHAFAZ GRAND • ADMIN', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            Text('Counter & Show Control', style: TextStyle(fontSize: 11, color: Colors.white70)),
+            Text(
+              'SHAFAZ GRAND • ADMIN',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            Text(
+              'Counter & Show Control',
+              style: TextStyle(fontSize: 11, color: Colors.white70),
+            ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.qr_code_scanner),
-            tooltip: 'Scan Ticket QR',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const QrScannerScreen()),
-              );
-            },
-          ),
-        ],
       ),
       body: pages[_tabIndex],
       bottomNavigationBar: NavigationBar(
@@ -103,8 +95,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     );
   }
 }
-
-// ---------------- TAB 1: BOOKINGS & VERIFICATION ----------------
 
 class BookingsVerifyTab extends StatefulWidget {
   const BookingsVerifyTab({super.key});
@@ -206,20 +196,32 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
                             children: [
                               Text(
                                 tid,
-                                style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF580C1F)),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF580C1F),
+                                ),
                               ),
                               Chip(
-                                label: Text(status, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                label: Text(
+                                  status,
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                ),
                                 backgroundColor: isVerified ? Colors.green.shade100 : Colors.amber.shade100,
                               ),
                             ],
                           ),
-                          Text(d['movieName'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(
+                            d['movieName'] ?? '',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
                           const SizedBox(height: 4),
                           Text('${d['showDate'] ?? ''} • ${d['showTime'] ?? ''} • ${d['screen'] ?? ''}'),
                           Text('Seats: $seats  |  ₹${d['totalAmount'] ?? 0}  |  UTR: ${d['utr'] ?? '-'}'),
                           if ((d['customerEmail'] ?? '').toString().isNotEmpty)
-                            Text('Email: ${d['customerEmail']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                            Text(
+                              'Email: ${d['customerEmail']}',
+                              style: const TextStyle(fontSize: 12, color: Colors.black54),
+                            ),
                           const SizedBox(height: 8),
                           Align(
                             alignment: Alignment.centerRight,
@@ -242,101 +244,6 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
     );
   }
 }
-
-// ---------------- QR SCANNER SCREEN ----------------
-
-class QrScannerScreen extends StatefulWidget {
-  const QrScannerScreen({super.key});
-
-  @override
-  State<QrScannerScreen> createState() => _QrScannerScreenState();
-}
-
-class _QrScannerScreenState extends State<QrScannerScreen> {
-  bool _handled = false;
-
-  Future<void> _handleRawCode(String raw) async {
-    if (_handled) return;
-    _handled = true;
-
-    String ticketId = raw.trim();
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map && decoded['ticketId'] != null) {
-        ticketId = decoded['ticketId'].toString();
-      }
-    } catch (_) {}
-
-    final ref = FirebaseFirestore.instance.collection('bookings').doc(ticketId);
-    final snap = await ref.get();
-
-    if (!mounted) return;
-    if (!snap.exists) {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogCtx) => AlertDialog(
-          title: const Text('Ticket Not Found'),
-          content: Text('No booking found for ID: $ticketId'),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('OK'))],
-        ),
-      );
-      if (mounted) {
-        setState(() => _handled = false);
-      }
-      return;
-    }
-
-    final d = snap.data() ?? <String, dynamic>{};
-    final seats = (d['seats'] as List<dynamic>? ?? []).join(', ');
-    await ref.update({'status': 'VERIFIED', 'verifiedAt': FieldValue.serverTimestamp()});
-
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: Text('Verified: $ticketId'),
-        content: Text(
-          'Movie: ${d['movieName'] ?? ''}\n'
-          'Show: ${d['showDate'] ?? ''} • ${d['showTime'] ?? ''}\n'
-          'Screen: ${d['screen'] ?? ''}\n'
-          'Seats: $seats\n'
-          'Amount: ₹${d['totalAmount'] ?? 0} | UTR: ${d['utr'] ?? '-'}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogCtx);
-              if (mounted) {
-                Navigator.pop(context);
-              }
-            },
-            child: const Text('Done'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scan Ticket QR')),
-      body: MobileScanner(
-        onDetect: (capture) {
-          for (final b in capture.barcodes) {
-            final val = b.rawValue;
-            if (val != null && val.isNotEmpty) {
-              _handleRawCode(val);
-              break;
-            }
-          }
-        },
-      ),
-    );
-  }
-}
-
-// ---------------- TAB 2: SEAT & ROW LOCK CONTROL ----------------
 
 class SeatLockControlTab extends StatefulWidget {
   const SeatLockControlTab({super.key});
@@ -408,7 +315,9 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
       'bookedSeats': <String>[],
     }, SetOptions(merge: true));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booked seats cleared for this show')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Booked seats cleared for this show')),
+    );
   }
 
   @override
@@ -510,8 +419,6 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
   }
 }
 
-// ---------------- TAB 3: SITE & GEO SETTINGS ----------------
-
 class SiteSettingsTab extends StatefulWidget {
   const SiteSettingsTab({super.key});
 
@@ -543,7 +450,9 @@ class _SiteSettingsTabState extends State<SiteSettingsTab> {
     }, SetOptions(merge: true));
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Site settings saved')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Site settings saved')),
+    );
   }
 
   @override
