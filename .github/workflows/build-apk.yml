@@ -1,0 +1,59 @@
+name: Build and Release Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+
+      - name: Ensure Android project exists & add camera permission
+        run: |
+          flutter create . --org com.shafaz.admin --project-name shafaz_admin_app
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r") as f:
+              s = f.read()
+          perm = "<uses-permission android:name=\"android.permission.CAMERA\"/>"
+          if perm not in s:
+              s = s.replace("<application", perm + "\n    <application", 1)
+          with open(p, "w") as f:
+              f.write(s)
+          '
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Prepare APK for Release
+        run: cp build/app/outputs/flutter-apk/app-release.apk shafaz-admin.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          release_name: SHAFAZ Admin v1.0.${{ github.run_number }}
+          files: shafaz-admin.apk
+          make_latest: true
