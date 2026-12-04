@@ -416,7 +416,7 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: _screenKey,
+                value: _screenKey,
                 decoration: const InputDecoration(labelText: 'Theatre', border: OutlineInputBorder()),
                 items: const [
                   DropdownMenuItem(value: 'grand_4k', child: Text('Shafaz Grand 4K')),
@@ -428,7 +428,7 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
             const SizedBox(width: 10),
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: _dateKey,
+                value: _dateKey,
                 decoration: const InputDecoration(labelText: 'Date', border: OutlineInputBorder()),
                 items: _dates.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
                 onChanged: (v) => setState(() => _dateKey = v ?? _dates.first),
@@ -438,7 +438,7 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
-          initialValue: _timeStr,
+          value: _timeStr,
           decoration: const InputDecoration(labelText: 'Show Time', border: OutlineInputBorder()),
           items: _times.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
           onChanged: (v) => setState(() => _timeStr = v ?? _times.first),
