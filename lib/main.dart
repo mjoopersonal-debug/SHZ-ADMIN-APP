@@ -272,26 +272,28 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
     if (!mounted) return;
     if (!snap.exists) {
-      await showDialog(
+      await showDialog<void>(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialogCtx) => AlertDialog(
           title: const Text('Ticket Not Found'),
           content: Text('No booking found for ID: $ticketId'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('OK'))],
         ),
       );
-      _handled = false;
+      if (mounted) {
+        setState(() => _handled = false);
+      }
       return;
     }
 
-    final d = snap.data()!;
+    final d = snap.data() ?? <String, dynamic>{};
     final seats = (d['seats'] as List<dynamic>? ?? []).join(', ');
     await ref.update({'status': 'VERIFIED', 'verifiedAt': FieldValue.serverTimestamp()});
 
     if (!mounted) return;
-    await showDialog(
+    await showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogCtx) => AlertDialog(
         title: Text('Verified: $ticketId'),
         content: Text(
           'Movie: ${d['movieName'] ?? ''}\n'
@@ -303,8 +305,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
+              Navigator.pop(dialogCtx);
+              if (mounted) {
+                Navigator.pop(context);
+              }
             },
             child: const Text('Done'),
           ),
