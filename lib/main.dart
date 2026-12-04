@@ -150,7 +150,7 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
           ),
         ),
         Expanded(
-          child: StreamBuilder<QuerySnapshot>>(
+          child: StreamBuilder(
             stream: FirebaseFirestore.instance
                 .collection('bookings')
                 .orderBy('createdAt', descending: true)
@@ -160,9 +160,10 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final docs = (snapshot.data?.docs ?? []).where((d) {
+              final rawDocs = snapshot.data?.docs ?? [];
+              final docs = rawDocs.where((d) {
+                final data = (d.data() as Map<String, dynamic>?) ?? {};
                 if (_query.isEmpty) return true;
-                final data = d.data();
                 final tid = (data['ticketId'] ?? d.id).toString().toLowerCase();
                 final utr = (data['utr'] ?? '').toString().toLowerCase();
                 final movie = (data['movieName'] ?? '').toString().toLowerCase();
@@ -178,11 +179,11 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
                 itemCount: docs.length,
                 itemBuilder: (context, i) {
                   final doc = docs[i];
-                  final d = doc.data();
+                  final d = (doc.data() as Map<String, dynamic>?) ?? {};
                   final tid = (d['ticketId'] ?? doc.id).toString();
                   final status = (d['status'] ?? 'PENDING_VERIFY').toString();
                   final isVerified = status == 'VERIFIED';
-                  final seats = (d['seats'] as List<dynamic>? ?? []).join(', ');
+                  final seats = (d['seats'] as List? ?? []).join(', ');
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -211,7 +212,7 @@ class _BookingsVerifyTabState extends State<BookingsVerifyTab> {
                             ],
                           ),
                           Text(
-                            d['movieName'] ?? '',
+                            (d['movieName'] ?? '').toString(),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                           ),
                           const SizedBox(height: 4),
@@ -285,7 +286,8 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
     if (seatId.isEmpty) return;
     final ref = FirebaseFirestore.instance.collection('shows').doc(_docId);
     final snap = await ref.get();
-    final locked = List<String>.from((snap.data()?['lockedSeats'] as List<dynamic>? ?? []));
+    final mapData = (snap.data() as Map<String, dynamic>?) ?? {};
+    final locked = List<String>.from((mapData['lockedSeats'] as List? ?? []));
     if (locked.contains(seatId)) {
       locked.remove(seatId);
     } else {
@@ -300,7 +302,8 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
     if (rowLbl.isEmpty) return;
     final ref = FirebaseFirestore.instance.collection('shows').doc(_docId);
     final snap = await ref.get();
-    final rows = List<String>.from((snap.data()?['lockedRows'] as List<dynamic>? ?? []));
+    final mapData = (snap.data() as Map<String, dynamic>?) ?? {};
+    final rows = List<String>.from((mapData['lockedRows'] as List? ?? []));
     if (rows.contains(rowLbl)) {
       rows.remove(rowLbl);
     } else {
@@ -383,13 +386,13 @@ class _SeatLockControlTabState extends State<SeatLockControlTab> {
           ],
         ),
         const SizedBox(height: 16),
-        StreamBuilder<DocumentSnapshot>>(
+        StreamBuilder(
           stream: FirebaseFirestore.instance.collection('shows').doc(_docId).snapshots(),
           builder: (context, snap) {
-            final data = snap.data?.data() ?? {};
-            final booked = (data['bookedSeats'] as List<dynamic>? ?? []).join(', ');
-            final locked = (data['lockedSeats'] as List<dynamic>? ?? []).join(', ');
-            final lockedRows = (data['lockedRows'] as List<dynamic>? ?? []).join(', ');
+            final data = (snap.data?.data() as Map<String, dynamic>?) ?? {};
+            final booked = (data['bookedSeats'] as List? ?? []).join(', ');
+            final locked = (data['lockedSeats'] as List? ?? []).join(', ');
+            final lockedRows = (data['lockedRows'] as List? ?? []).join(', ');
 
             return Card(
               child: Padding(
@@ -457,11 +460,11 @@ class _SiteSettingsTabState extends State<SiteSettingsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<DocumentSnapshot>>(
+    return StreamBuilder(
       stream: FirebaseFirestore.instance.collection('settings').doc('siteControl').snapshots(),
       builder: (context, snap) {
-        if (snap.hasData && snap.data!.exists && !_loaded) {
-          final d = snap.data!.data()!;
+        if (snap.hasData && (snap.data?.exists ?? false) && !_loaded) {
+          final d = (snap.data?.data() as Map<String, dynamic>?) ?? {};
           _isOnline = d['isOnline'] != false;
           _geoLockEnabled = d['geoLockEnabled'] == true;
           _upiCtrl.text = (d['upiId'] ?? 'shafaztheatre@upi').toString();
