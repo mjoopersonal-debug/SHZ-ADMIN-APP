@@ -24,10 +24,10 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.5'
+          flutter-version: '3.27.1'
           channel: 'stable'
 
-      - name: Ensure Android project exists & configure permissions/minSdk
+      - name: Ensure Android project exists & configure permissions/SDK
         run: |
           flutter create . --org com.shafaz.admin --project-name shafaz_admin_app
           python3 -c '
@@ -44,9 +44,15 @@ jobs:
           for g in glob.glob("android/app/build.gradle*"):
               with open(g, "r") as f:
                   gs = f.read()
+              gs = re.sub(r"compileSdk\s*=\s*\d+", "compileSdk = 35", gs)
+              gs = re.sub(r"compileSdkVersion\s+\d+", "compileSdkVersion 35", gs)
+              gs = re.sub(r"targetSdk\s*=\s*\d+", "targetSdk = 35", gs)
+              gs = re.sub(r"targetSdkVersion\s+\d+", "targetSdkVersion 35", gs)
               gs = re.sub(r"minSdk\s*=\s*\d+", "minSdk = 21", gs)
               gs = re.sub(r"minSdkVersion\s+\d+", "minSdkVersion 21", gs)
               gs = re.sub(r"flutter\.minSdkVersion", "21", gs)
+              gs = re.sub(r"flutter\.compileSdkVersion", "35", gs)
+              gs = re.sub(r"flutter\.targetSdkVersion", "35", gs)
               with open(g, "w") as f:
                   f.write(gs)
           '
