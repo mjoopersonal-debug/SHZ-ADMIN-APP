@@ -27,7 +27,7 @@ jobs:
           flutter-version: '3.24.5'
           channel: 'stable'
 
-      - name: Ensure Android project exists & add camera permission
+      - name: Ensure Android project exists & configure permissions/minSdk
         run: |
           flutter create . --org com.shafaz.admin --project-name shafaz_admin_app
           python3 -c '
@@ -39,6 +39,16 @@ jobs:
               s = s.replace("<application", perm + "\n    <application", 1)
           with open(p, "w") as f:
               f.write(s)
+
+          import glob, re
+          for g in glob.glob("android/app/build.gradle*"):
+              with open(g, "r") as f:
+                  gs = f.read()
+              gs = re.sub(r"minSdk\s*=\s*\d+", "minSdk = 21", gs)
+              gs = re.sub(r"minSdkVersion\s+\d+", "minSdkVersion 21", gs)
+              gs = re.sub(r"flutter\.minSdkVersion", "21", gs)
+              with open(g, "w") as f:
+                  f.write(gs)
           '
 
       - name: Install dependencies
